@@ -380,11 +380,11 @@ hand-rolled:
 | Stage | What it catches |
 |---|---|
 | **1. Parse** | Malformed YAML — tabs-as-indent, duplicated keys, encoding issues. |
-| **2. Decode** | Type errors — `language_code: 42` instead of a string, missing required attributes, unknown attribute names (lutaml-model raises `UnknownAttribute`). |
+| **2. Decode** | Type errors — `language_code: 42` instead of a string, missing required attributes, unknown attribute names (lutaml raises `UnknownAttribute`). |
 | **3. Validate** | Wire-format drift — regex mismatches (`^[a-z]{3}$` for language codes, `^[A-Z][a-z]{3}$` for scripts), enum violations on `Action.type`, `additionalProperties: false` catches typos at the object level. |
 
 The reverse direction (object → YAML) goes through the same
-`lutaml-model` framework. Round-trip parity is therefore a property
+`lutaml` framework. Round-trip parity is therefore a property
 of the framework, not of bespoke `to_yaml` code.
 
 ## Layer 3 — Multilingual plumbing
@@ -465,7 +465,7 @@ The Ruby gem is the runtime that drives all three layers:
 ```
 edoxen (gem)
 ├── lib/edoxen/
-│   ├── models/         # lutaml-model classes (Resolution, Action, …)
+│   ├── models/         # lutaml model classes (Resolution, Action, …)
 │   ├── schema_validator.rb
 │   └── cli/            # Thor commands: validate, normalize
 ├── schema/
@@ -475,7 +475,7 @@ edoxen (gem)
 
 - **`lib/edoxen/models/`** — Ruby classes generated from the LutaML
   definitions in `edoxen-model`. Each class declares its attributes
-  and mappings; serialization is handled by `lutaml-model`.
+  and mappings; serialization is handled by `lutaml`.
 - **`schema/edoxen.yaml`** — the JSON Schema. Distributed inside the
   gem so `edoxen validate` works offline. (Currently scoped to
   `ResolutionCollection`; the `MeetingCollection` schema is in

@@ -232,7 +232,7 @@ Concretely:
 
 - **One model, one YAML, one schema**, validated by `edoxen validate`.
 - **One library** to parse and serialize — built on
-  [lutaml-model](https://github.com/lutaml/lutaml-model), so
+  [lutaml](https://github.com/lutaml/lutaml), so
   round-trip parity is a property of the framework, not of
   hand-rolled code.
 - **One locale-neutral parent** for every per-language
@@ -249,10 +249,10 @@ Concretely:
 | [`oimlsmart/resolutions-data`](https://github.com/oimlsmart/resolutions-data) | Reference corpus: 1,640 OIML resolutions × EN+FR | Reference data |
 | [`isotc154/resolutions-data`](https://github.com/isotc154/resolutions-data) | Reference corpus: ISO/TC 154 resolutions | Reference data |
 | [`isotc184sc4/resolutions`](https://github.com/isotc184sc4/resolutions) | Reference corpus: ISO/TC 184/SC 4 resolutions | Reference data |
-| [lutaml-model](https://github.com/lutaml/lutaml-model) | Underlying serialization framework | Upstream |
+| [lutaml](https://github.com/lutaml/lutaml) | Underlying serialization framework | Upstream |
 
 Round-trip serialization (YAML → Ruby → YAML) flows through
-`lutaml-model`. There is **no hand-rolled `to_yaml` / `from_yaml`
+`lutaml`. There is **no hand-rolled `to_yaml` / `from_yaml`
 anywhere** in Edoxen; wire-format drift would be a framework bug
 and lives upstream.
 

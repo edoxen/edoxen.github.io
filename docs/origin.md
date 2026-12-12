@@ -26,7 +26,7 @@ extensions.
 
 Edoxen builds on:
 
-- **lutaml-model** — the Ruby serialization framework it uses for
+- **lutaml** — the Ruby serialization framework it uses for
   YAML/JSON round-tripping.
 - **LutaML UML** — the formal information-model notation used in
   [edoxen-model](https://github.com/edoxen/edoxen-model).

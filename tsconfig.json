@@ -12,9 +12,8 @@
     "types": ["vitest/globals", "vite/client"]
   },
   "include": [
-    ".vitepress/**/*.ts",
-    ".vitepress/**/*.vue",
+    "src/**/*.ts",
     "__tests__/**/*.ts"
   ],
-  "exclude": ["node_modules", ".vitepress/dist", ".vitepress/cache"]
+  "exclude": ["node_modules", "dist", ".astro"]
 }

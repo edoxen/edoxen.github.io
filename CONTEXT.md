@@ -1,7 +1,7 @@
 # CONTEXT — edoxen.github.io
 
 Domain vocabulary for the Edoxen documentation site. Code in
-`.vitepress/` should use these terms when naming modules and talking
+`src/` should use these terms when naming modules and talking
 about behaviour. Future architecture reviews anchor to this file.
 
 ## The model being documented

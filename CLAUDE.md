@@ -4,9 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-Source for **edoxen.github.io**, the public documentation site for the
-[Edoxen](https://github.com/edoxen/edoxen) information model. Built with
-[VitePress](https://vitepress.dev), deployed to GitHub Pages.
+Source for **edoxen.github.io** — the public documentation site for the
+[Edoxen](https://github.com/edoxen/edoxen) information model, served at
+`https://edoxen.org` (`public/CNAME`; `site` in `astro.config.mjs`).
+Built with **Astro 7** (Vue islands, MDX, sitemap, Tailwind CSS v4 via
+the `@tailwindcss/vite` plugin), deployed to GitHub Pages.
 
 This repo does **not** contain the gem, the LutaML models, or any
 resolution data. It only documents them. The neighbouring repos are:
@@ -19,121 +21,108 @@ resolution data. It only documents them. The neighbouring repos are:
 | `isotc154/resolutions-data` | Reference YAML corpus (ISO/TC 154) |
 | `isotc184sc4/resolutions` | Reference YAML corpus (ISO/TC 184/SC 4) |
 
+`CONTEXT.md` is the domain vocabulary — use its terms when naming
+modules and describing behaviour.
+
 ## Commands
 
 ```sh
-npm install          # one-time
-npm run dev          # local dev server at http://localhost:5173
-npm run build        # production build to .vitepress/dist/
+npm install
+npm run dev          # Astro dev server
+npm run build        # production build to dist/
 npm run preview      # serve the production build locally
+npm test             # vitest run (needs a prior `npm run build` — see Tests)
+npm run test:watch
+npm run test:coverage
+npx vitest run __tests__/lib/schema-parser.spec.ts   # single test file
 ```
 
-There are no tests, linters, or formatters configured for this site. CI
-runs `npm ci && npm run build` on every push to `main` (see
-`.github/workflows/deploy.yml`).
+CI (three workflows, all on push to `main` and PRs):
+
+- `.github/workflows/tests.yml` — `npm install`, `npm run build`, `npm test`.
+- `.github/workflows/build.yml` — builds and deploys `dist/` to GitHub
+  Pages on `main` (Node 24).
+- `.github/workflows/links.yml` — builds, then runs `lychee` over
+  `dist/**/*.html` with `lychee.toml`; comments on PRs when links fail.
 
 ## Repository layout
 
 ```
-.vitepress/
-  config.ts                VitePress config: nav, sidebar, theme options
-  posts.data.ts            Blog content loader (add new file → auto-loaded)
-  theme/
-    index.ts               Vue component registration (BlogIndex, BlogByline)
-    custom.css             Brand colour overrides (cyan/teal gradient)
-public/                    Static assets served at /
-  edoxen-logo.svg          Logo used in the navbar
-  edoxen-logo-dark.svg     Dark-mode variant of the navbar logo
-docs/                      One .md per topic. Filenames drive the sidebar slug.
-blog/                      Posts (one .md each). Loaded by posts.data.ts.
-  index.md                 Blog landing page — renders <BlogIndex />
-index.md                   VitePress "home" layout (hero + features)
-about.md                   About page (etymology, logo breakdown)
+astro.config.mjs        Astro config (site, vue/mdx/sitemap integrations, Tailwind vite plugin)
+lychee.toml             Link-checker config
+src/
+  content.config.ts     Astro content collections: docs (docs/**/*.md), blog (blog/*.mdx)
+  pages/                index.astro, about.astro, docs/[...slug].astro,
+                        docs/schema-explorer.astro, blog/index.astro, blog/[...slug].astro
+  layouts/              BaseLayout.astro, DocsLayout.astro
+  components/           Nav, Sidebar, HeroSection, PipelineDiagram, SchemaExplorer, ...
+  data/site.ts          `nav` and `sidebar` definitions (manual — edit to add entries)
+  data/home.ts          Homepage content
+  lib/                  schema-parser.ts, yaml-tokenizer.ts, isActiveLink.ts
+  composables/          usePostFormat.ts (formatDate, formatAuthors)
+  scripts/              easter-eggs.ts
+  styles/global.css     Global styles
+docs/                   One .md per topic (47 pages) — the docs content collection
+blog/                   Posts as .mdx (frontmatter: title required; description, authors, date optional)
+public/                 Static assets: CNAME (edoxen.org), logos, favicons, schemas/ (published YAML)
+__tests__/              Vitest suites: build/, lib/, data/, composables/
+CONTEXT.md              Domain vocabulary for the Edoxen information model
 ```
 
-## How the blog works
+## How the docs and blog are wired
 
-The blog is a hand-rolled pattern shared with `lutaml.github.io` — **no
-extra plugin** is required. It is built from three pieces:
+- **Docs**: every `docs/*.md` is auto-loaded through the `docs` content
+  collection (`src/content.config.ts`) and rendered by
+  `src/pages/docs/[...slug].astro`. Navigation is **manual**: add an
+  entry to the `nav` / `sidebar` arrays in `src/data/site.ts` when you
+  add a page.
+- **Schema Explorer**: `src/pages/docs/schema-explorer.astro` renders
+  `SchemaExplorer.astro` from the canonical schemas bundled in the
+  `@edoxen/edoxen` package (`@edoxen/edoxen/schema/meeting.json`,
+  `@edoxen/edoxen/schema/edoxen.json`). `public/schemas/*.yaml` holds
+  the published copies served at `/schemas/`.
+- **Blog**: `blog/*.mdx` posts are loaded by the `blog` collection
+  (glob `[!index]*.mdx`, so no `index.mdx` exists). `src/pages/blog/index.astro`
+  lists posts newest-first (`getCollection('blog')` sorted by `date`
+  descending); `src/pages/blog/[...slug].astro` renders each post.
 
-1. **`blog/*.md`** — each post has frontmatter:
-   ```yaml
-   ---
-   title: Edoxen 1.0.0 released
-   description: One-line teaser shown on the index card.
-   authors: [Ribose]
-   date: 2026-06-30
-   ---
-   ```
-   Posts are sorted newest-first automatically (see
-   `.vitepress/posts.data.ts`).
+## Tests
 
-2. **`.vitepress/posts.data.ts`** — uses `vitepress`'s built-in
-   `createContentLoader("blog/*.md")` to produce a typed array the
-   `<BlogIndex />` component consumes.
+Vitest (`vitest.config.ts`): `happy-dom`, includes
+`__tests__/**/*.spec.ts`, coverage over `src/lib/**`, `src/composables/**`,
+`src/data/**`.
 
-3. **`.vitepress/theme/components/BlogIndex.vue`** + **`BlogByline.vue`** —
-   Vue 3 components registered globally in `theme/index.ts`.
-   `BlogIndex.vue` is a list of cards; `BlogByline.vue` is the
-   author/date strip shown at the top of each post.
-
-To add a post: drop a Markdown file in `blog/`. That's it. The sidebar
-and `posts.data.ts` pick it up on the next build.
-
-To add `<BlogByline />` inside a post, place the tag right under the
-H1 (see any existing post for the pattern).
+**`npm run build` must run before `npm test`** — `__tests__/build/`
+(`integrity.spec.ts`, `edoxen-validation.spec.ts`) inspect the built
+HTML in `dist/` (and validate YAML fixtures against the Edoxen schema).
 
 ## Content conventions
 
-- **Language codes** — ISO 639-3, three lowercase letters
-  (`eng`, `fra`, `deu`). See `docs/multilingual.md`.
+- **Language codes** — ISO 639-3, three lowercase letters (`eng`,
+  `fra`, `deu`). See `docs/localization.md`.
 - **Script codes** — ISO 15924, four letters with title-case initial
   (`Latn`, `Cyrl`, `Hant`). See `docs/localization.md`.
 - **Country codes** — ISO 3166-1 alpha-2 (`FR`, `DE`, `JP`).
 - **City codes** — IATA three-letter (`PAR`, `BER`, `TYO`).
-- **Doc IDs** — when a doc names a specific object, link to the gem:
-  `https://github.com/edoxen/edoxen`. When it points at the model,
-  use `https://github.com/edoxen/edoxen-model`.
-- **Sidebar order** — controlled in `.vitepress/config.ts` under
-  `themeConfig.sidebar['/docs/']`. Add a new entry whenever you add a
-  new file under `docs/`.
-
-## Brand assets
-
-- Primary brand colour: `#0e7490` (cyan-700). Defined as
-  `--vp-c-brand-1` in `.vitepress/theme/custom.css`.
-- Logo files live in `public/`. The navbar uses the SVG file referenced
-  in `.vitepress/config.ts` under `themeConfig.logo` (set to an object
-  with `light`/`dark` keys if both modes are needed).
+- **Doc links** — link to the gem (`https://github.com/edoxen/edoxen`)
+  for behaviour/objects, and to the model
+  (`https://github.com/edoxen/edoxen-model`) for the model definition.
+- **Brand** — primary colour `#0e7490`; logos/favicons live in
+  `public/` (`edoxen-logo.svg`, `edoxen-logo-dark.svg`, ...). Theme
+  colours use CSS custom properties with the legacy `--vp-c-*` names.
 - When redesigning the logo, follow the **name → motif** rule: the mark
-  must visually derive from the project's etymology, not from generic
-  design tropes. See `about.md` for the Edoxen-specific framing.
+  must visually derive from the project's etymology. See `about.md`.
 
-## Deployment
+## Pitfalls
 
-`.github/workflows/deploy.yml` builds on push to `main` and uploads
-`.vitepress/dist` to GitHub Pages. There is **no staging branch** — every
-commit on `main` is live within ~60 seconds.
-
-## Common pitfalls
-
-- **The `BlogIndex` import path** — `posts.data.ts` exposes a `data`
-  export that `.vitepress/theme/components/BlogIndex.vue` imports as
-  `posts`. If you change either filename, the import breaks silently and
-  the blog landing page renders empty.
-
-- **Sidebar slugs** — VitePress maps sidebar entries to URLs literally.
-  The blog's `index.md` does *not* appear in `themeConfig.sidebar['/docs/']`
-  (it lives under `/blog/`, not `/docs/`).
-
-- **`posts.data.ts` filter** — the loader skips the page whose URL ends
-  with `/blog/`, so the index page itself isn't double-rendered as a
-  post. Don't remove that filter.
-
-- **Logos and `currentColor`** — the navbar logo SVG uses
-  `fill="currentColor"` so it inherits colour from
-  `.VPNavBarTitle`. If you replace the SVG, preserve this — otherwise
-  the logo will be invisible in dark mode.
-
-- **No tests** — validation happens in the gem repo (`edoxen/edoxen`),
-  not here. This site is content; the gem is behaviour.
+- **Stale VitePress artefacts** — `.vitepress` paths in old docs/config
+  are leftovers from the pre-Astro site; the live paths are `src/` and
+  `dist/`.
+- **Blog posts must be `.mdx`** — the `blog` glob is `[!index]*.mdx`;
+  a `.md` file in `blog/` is silently ignored.
+- **Tests silently pass against missing HTML?** No — run `npm run build`
+  first; `__tests__/build/` reads `dist/`.
+- **Sidebar is not file-driven** — adding a `docs/*.md` page without a
+  `src/data/site.ts` entry leaves it unreachable from the sidebar.
+- **No typecheck script** — `tsc` is not wired in `package.json`;
+  `tsconfig.json` covers `src/**/*.ts` and `__tests__/**/*.ts`.
